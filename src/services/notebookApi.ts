@@ -11,7 +11,10 @@ import type {
 } from '@/types/notebook-pagination';
 
 // Additive RPCs are deliberately not generated into the shared Supabase types.
-const rpc = supabase.rpc as unknown as (name: string, args: Record<string, unknown>) => Promise<{ data: Json; error: unknown }>;
+// Always call through the client: supabase-js rpc reads `this.rest`, so a detached
+// reference throws "Cannot read properties of undefined (reading 'rest')".
+type UntypedRpc = (name: string, args: Record<string, unknown>) => Promise<{ data: Json; error: unknown }>;
+const rpc: UntypedRpc = (name, args) => (supabase.rpc as unknown as UntypedRpc).call(supabase, name, args);
 
 function normalize(filters: NotebookFilters) {
   const search = filters.search?.trim() || null;

@@ -33,6 +33,20 @@ describe('notebookApi filtered pagination', () => {
       p_edition_id: 'edition-a', p_reason: 'did_not_know', p_area: 'Clínica', p_search: '50%_', p_state: 'pending', p_limit: 50, p_offset: 50,
     });
   });
+  it('calls rpc bound to the Supabase client (real rpc reads this.rest)', async () => {
+    // supabase-js implements rpc as `this.rest.rpc(...)`; an unbound call crashes with
+    // "Cannot read properties of undefined (reading 'rest')" before any request is sent.
+    vi.mocked(supabase.rpc).mockImplementation(function (this: unknown) {
+      if (this !== supabase) throw new TypeError("Cannot read properties of undefined (reading 'rest')");
+      return Promise.resolve({ data: page([], 0, 0, 100), error: null });
+    } as never);
+    await expect(notebookApi.getAllRows({ editionId: null }, enabled)).resolves.toEqual([]);
+    vi.mocked(supabase.rpc).mockImplementation(function (this: unknown) {
+      if (this !== supabase) throw new TypeError("Cannot read properties of undefined (reading 'rest')");
+      return Promise.resolve({ data: counts(0), error: null });
+    } as never);
+    await expect(notebookApi.getCounts({}, enabled)).resolves.toMatchObject({ total: 0 });
+  });
   it('uses filtered counts without deriving total from page length', async () => {
     respond(counts(1500));
     expect((await notebookApi.getCounts({ editionId: 'edition-b' }, enabled)).total).toBe(1500);
