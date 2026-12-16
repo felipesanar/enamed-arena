@@ -56,6 +56,7 @@ function SimuladosContent({ editionsUi = false, currentEdition }: { editionsUi?:
   const { simulados, loading, error, refetch } = useSimulados();
   const navigate = useNavigate();
   const { activeAttempt } = useOfflineAttempt();
+  const offlineAttemptExpired = !!activeAttempt && Date.parse(activeAttempt.effective_deadline) < Date.now();
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Auto-open mode modal when navigating with ?openModal=<simuladoId>
@@ -188,7 +189,9 @@ function SimuladosContent({ editionsUi = false, currentEdition }: { editionsUi?:
           <div className="flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0 text-[#e83862]" />
             <span>
-              Você tem uma prova offline em andamento. Preencha o gabarito digital para registrar seu resultado.
+              {offlineAttemptExpired
+                ? "Você tem um gabarito de prova offline pendente. Preencha o gabarito digital para registrar seu resultado."
+                : "Você tem uma prova offline em andamento. Preencha o gabarito digital para registrar seu resultado."}
             </span>
           </div>
           <button
@@ -217,7 +220,7 @@ function SimuladosContent({ editionsUi = false, currentEdition }: { editionsUi?:
           <HeroCard
             sim={heroSimulado}
             hasActiveAttempt={
-              !!activeAttempt ||
+              (!!activeAttempt && !offlineAttemptExpired) ||
               (!!heroSimulado.userState?.started && !heroSimulado.userState?.finished)
             }
           />
